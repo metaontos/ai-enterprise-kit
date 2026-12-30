@@ -18,8 +18,65 @@ def journal(r):
 
 
 def pending(r):
-    return [x.stem for x in (r / "changes/proposals").glob("C-*.json")
-            if not (r / "inbox/approvals" / x.name).exists()]
+    return sorted(x.stem for x in (r / "changes/proposals").glob("C-*.json")
+                  if not (r / "inbox/approvals" / x.name).exists())
+
+
+DECISION_WORDS = dict(approve="принято", reject="отклонено", close="закрыто")
+
+
+def decisions(r):
+    """Owner decisions: the change journal, approval receipts and closed packages."""
+    found = []
+    for path in journal(r):
+        entry = read(path)
+        found.append(dict(action=entry["action"], id=path.stem, owner=entry["owner"],
+                          reason=entry["reason"], at=entry["at"], journal=True))
+    for path in sorted((r / "inbox/approvals").glob("C-*.json")):
+        entry = read(path)
+        found.append(dict(action=entry["action"], id=path.stem, owner=entry["owner"],
+                          reason=entry["reason"], at=entry["at"], journal=False))
+    for path in sorted((r / "integrations/marketing/receipts").glob("P-*.json")):
+        entry = read(path)
+        if entry.get("status") == "closed":
+            found.append(dict(action="close", id=path.stem, owner=entry["owner"],
+                              reason=entry["reason"], at=entry["at"], journal=False))
+    return found
+
+
+def last_decision(r):
+    """The newest owner decision; on a tie the journal entry wins."""
+    found = decisions(r)
+    if not found:
+        return None
+    newest = max(datetime.fromisoformat(x["at"]) for x in found)
+    top = [x for x in found if datetime.fromisoformat(x["at"]) == newest]
+    return next((x for x in top if x["journal"]), top[0])
+
+
+def decision_line(decision):
+    if decision is None:
+        return "Последнее решение владельца: нет"
+    return (f"Последнее решение владельца: {DECISION_WORDS[decision['action']]} "
+            f"{decision['id']}, владелец {decision['owner']}, {decision['at']}, "
+            f"основание «{decision['reason']}»")
+
+
+def next_step(open_ids, waiting, registry):
+    """The first matching next action for the owner."""
+    if open_ids:
+        return "./ekit review " + open_ids[0]
+    if waiting:
+        first = sorted(waiting, key=lambda row: row["id"])[0]
+        if any(not row["imported"] for row in waiting):
+            return "./ekit import marketing --review"
+        step = "./ekit close " + first["id"]
+        if first["report"]:
+            step += " или ./ekit evidence " + first["id"]
+        return step
+    if not registry:
+        return "./ekit propose <файл-кандидата>"
+    return "./ekit explore"
 
 
 groups = dict(enterprise=["elements", "relations", "views"],

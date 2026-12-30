@@ -199,14 +199,20 @@ def run(a):
         return enterprise_action(kit, r, cfg, a)
     head, data, registry = load_repo(r, cfg)
     if a.cmd in ("status", "validate"):
-        print(cfg["name"], head, "записей:", len(registry), "на рассмотрении:",
-              pending(r), "пустой репозиторий" if not registry else "OK")
+        line = [cfg["name"], head, "записей:", len(registry), "на рассмотрении:",
+                pending(r), "пустой репозиторий" if not registry else "OK"]
+        extra = []
         if a.cmd == "status":
-            from bridge import incoming
-            rows = incoming(r)
+            from bridge import waiting
+            rows = waiting(r)
+            extra = [decision_line(last_decision(r)),
+                     "Следующий шаг: " + next_step(pending(r), rows, registry)]
             if rows:
-                print("Из маркетинга ждут решения:", len(rows))
-                print(*("  " + row for row in rows), sep="\n")
+                extra.append(f"Из маркетинга ждут решения: {len(rows)}")
+                extra.extend("  " + row["text"] for row in rows)
+        print(*line)
+        if extra:
+            print(*extra, sep="\n")
     elif a.cmd in ("snapshot", "explore"):
         need(registry, "Нет модели. Начните с propose.")
         out = r / "snapshots" / (head + ".json")

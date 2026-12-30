@@ -41,8 +41,8 @@ def cac_warning(root, packet):
     return ""
 
 
-def incoming(root):
-    """Packages from marketing that still wait for the owner."""
+def waiting(root):
+    """Packages from marketing that still wait for the owner, with their flags."""
     ch = channel(root, True)
     if not (ch / "connection.local.json").exists():
         return []
@@ -64,8 +64,14 @@ def incoming(root):
             notes.append("ВНИМАНИЕ: " + cac_warning(root, packet))
         if not receipt.exists():
             notes.append("ещё не импортирован")
-        rows.append(path.stem + " " + "; ".join(notes))
+        rows.append(dict(id=path.stem, imported=receipt.exists(), report="metrics" in b,
+                         text=path.stem + " " + "; ".join(notes)))
     return rows
+
+
+def incoming(root):
+    """Text lines for the owner about packages from marketing."""
+    return [row["text"] for row in waiting(root)]
 
 
 def close(r, a):

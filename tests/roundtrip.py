@@ -45,6 +45,13 @@ with TemporaryDirectory() as work:
     assert "BUSINESS.md" in (solo / ".agents/kit-context.md").read_text()
     run(solo, cli, "import", "enterprise", "--review", fail=True)
     run(m, cli, "context", fail=True)
+    # AC-4, AC-9: before any decision, and without a connected Marketing Kit,
+    # status still answers and changes no file content.
+    before = {p: p.read_bytes() for p in r.rglob("*") if p.is_file()}
+    empty = e("status")
+    assert "Последнее решение владельца: нет" in empty
+    assert "Следующий шаг: ./ekit propose <файл-кандидата>" in empty
+    assert before == {p: p.read_bytes() for p in r.rglob("*") if p.is_file()}
     e("connect", m, "--mkit", cli)
     mk("context")
     mk("sync", "trae")
@@ -75,6 +82,8 @@ with TemporaryDirectory() as work:
     approve(cid)
     approve(stale, fail=True)
     e("reject", stale, "--owner", "TEST", "--reason", "duplicate")
+    # AC-3: the newest decision is the rejection, and it keeps its own C-ID.
+    assert "Последнее решение владельца: отклонено " + stale in e("status")
     e("validate")
     e("snapshot")
     e("explore", "--spec", kit / "core/skills/edgy/examples/workshop.view.json")

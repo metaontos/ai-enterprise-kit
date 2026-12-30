@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -91,6 +92,12 @@ with TemporaryDirectory() as work:
     assert "ekit connect" in run(m, cli, "status")[0]
     e("connect", m, "--mkit", cli)
 
+    # AC-1, AC-4, AC-7: an empty instance shows decision and step lines,
+    # reports no decision and points at propose.
+    status = e("status")[0]
+    assert "Последнее решение владельца: нет" in status
+    assert "Следующий шаг: ./ekit propose <файл-кандидата>" in status
+
     # An incomplete product: only the missing field is named.
     data = model()
     publish(data)
@@ -99,6 +106,34 @@ with TemporaryDirectory() as work:
     props = data["enterprise"]["elements"][2]["properties"]
     props["currency"] = "RUB"
     publish(data)
+
+    # AC-2, AC-7: an approved change is the newest decision, the journal ID is
+    # shown, and with data present the next step is explore.
+    status = e("status")[0]
+    assert "Последнее решение владельца: принято S-" in status
+    assert "Следующий шаг: ./ekit explore" in status
+
+    # AC-2: a later rejection becomes the newest decision and keeps its C-ID.
+    other = model()
+    other["enterprise"]["elements"][2]["properties"]["price"] = 3800
+    rid = e("propose", write("reject.json", other))[0]
+    e("reject", rid, "--owner", "Анна", "--reason", "Учебное решение")
+    assert "Последнее решение владельца: отклонено " + rid in e("status")[0]
+
+    # AC-5: open applications are listed in ascending order and review targets the first.
+    first_open = model()
+    first_open["enterprise"]["elements"][2]["properties"]["price"] = 3700
+    a1 = e("propose", write("open-a.json", first_open))[0]
+    second_open = model()
+    second_open["enterprise"]["elements"][2]["properties"]["price"] = 3600
+    a2 = e("propose", write("open-b.json", second_open))[0]
+    status = e("status")[0]
+    head_line = status.splitlines()[0]
+    assert a1 in head_line and a2 in head_line
+    assert (head_line.index(a1) < head_line.index(a2)) == (a1 < a2)
+    assert "Следующий шаг: ./ekit review " + min(a1, a2) in status
+    for cid in (a1, a2):
+        e("reject", cid, "--owner", "Анна", "--reason", "Учебное решение")
 
     accept("--business")
     old = accept("--product", "PRD-01")
@@ -155,10 +190,20 @@ with TemporaryDirectory() as work:
     idea = mk("export", "proposal", write("idea.json", proposal))[0]
     e("close", idea, *OWNER, fail=True)
     assert "ещё не импортирован" in e("status")[0]
+    # AC-6: while a package is not imported the next step is the import.
+    assert "Следующий шаг: ./ekit import marketing --review" in e("status")[0]
     seen = {x.split()[0]: x for x in e("import", "marketing", "--review")[0].splitlines() if x[:2] == "P-"}
     assert "historical" in seen[past] and "1300 ₽" in seen[costly] and "max_cac" not in seen[cheap]
     assert "Ждут решения: 4" in e("import", "marketing", "--review")[0]
+    # AC-6: once imported, the next step closes the first package by ID and,
+    # for a report, offers evidence as the alternative.
     status = e("status")[0]
+    assert "Последнее решение владельца:" in status and "Следующий шаг:" in status
+    first_pkg = min(past, costly, cheap, idea)
+    step = "./ekit close " + first_pkg
+    if first_pkg in (past, costly, cheap):
+        step += " или ./ekit evidence " + first_pkg
+    assert "Следующий шаг: " + step in status
     assert all(x in status for x in (past, costly, cheap, idea, "max_cac 700"))
 
     # The warning does not block the owner's decision.
@@ -173,6 +218,8 @@ with TemporaryDirectory() as work:
     receipt = json.loads((r / "integrations/marketing/receipts" / (idea + ".json")).read_text())
     assert receipt["owner"] == "Анна" and receipt["reason"] == "Учебное решение"
     assert "Из маркетинга" not in e("status")[0]
+    # AC-3: the last closed package is shown as the newest decision with its P-ID.
+    assert "Последнее решение владельца: закрыто " + idea in e("status")[0]
 
     # A package delivered by an earlier Kit version stays readable, with a warning.
     body = dict(report, metrics=dict(report["metrics"], new_customers=6))
@@ -184,5 +231,21 @@ with TemporaryDirectory() as work:
         (folder / (pid + ".json")).write_text(json.dumps(legacy, ensure_ascii=False))
     assert "больше, чем оплат" in e("import", "marketing", "--review")[0]
     e("evidence", pid, "KPRD-01", "supports", fail=True)
-    e("validate")
+    # AC-1: validate keeps its old form, without the new lines.
+    valid = e("validate")[0]
+    assert "Последнее решение владельца" not in valid and "Следующий шаг" not in valid
+
+    # AC-8: damaged data stops status before any output: error, nonzero code, no stdout.
+    def broken_status(name, folder, pattern, text):
+        copy = base / ("broken-" + name)
+        shutil.copytree(r, copy)
+        for path in (copy / folder).glob(pattern):
+            path.write_text(text)
+        res = subprocess.run([str(copy / "ekit"), "status"], cwd=copy,
+                             text=True, capture_output=True)
+        assert res.returncode != 0 and res.stdout == "" and "Ошибка" in res.stderr, \
+            (name, res.stdout, res.stderr)
+
+    broken_status("packet", "integrations/marketing/inbox", "P-*.json", "{ не JSON")
+    broken_status("journal", "changes/journal", "S-*.json", "{}")
 print("OK: bike service, 12 joint-check findings")
