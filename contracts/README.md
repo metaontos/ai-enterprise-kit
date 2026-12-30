@@ -1,6 +1,6 @@
 # Обмен по локальным файлам
 
-В AI Marketing Kit 0.2.0 создайте новый инстанс: ./mkit init ../demo-marketing --authority enterprise. Из корня предприятия: ./ekit connect ../demo-marketing --mkit ../ai-marketing-kit/mkit. Маркетинговый CLI сам управляет подключённой работой. Один активный партнёр на инстанс. Локальные пути исключены из Git.
+В AI Marketing Kit 0.2.0-rc.1 или новее создайте новый инстанс: ./mkit init ../demo-marketing --authority enterprise. Из корня предприятия: ./ekit connect ../demo-marketing --mkit ../ai-marketing-kit/mkit. Маркетинговый CLI сам управляет подключённой работой. Один активный партнёр на инстанс. Локальные пути исключены из Git.
 
 ## Из предприятия в маркетинг
 
