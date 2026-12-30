@@ -1,0 +1,58 @@
+name: Проверки
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    defaults:
+      run:
+        shell: bash
+        working-directory: ai-enterprise-kit
+    steps:
+      # Оба Kit лежат рядом, как у разработчика: проверяется и обмен между ними.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ai-enterprise-kit
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: metaontos/ai-marketing-kit
+          path: ai-marketing-kit
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Комплект и схемы
+        if: ${{ !cancelled() }}
+        run: python3 -B core/skills/edgy/scripts/check.py
+      - name: Tutor
+        if: ${{ !cancelled() }}
+        run: python3 -B tests/tutor.py
+      - name: Публичные файлы
+        if: ${{ !cancelled() }}
+        run: python3 -B tests/public_files.py
+      - name: Обмен с Marketing Kit
+        if: ${{ !cancelled() }}
+        run: python3 -B tests/roundtrip.py ../ai-marketing-kit/mkit
+      - name: Велосервис
+        if: ${{ !cancelled() }}
+        run: python3 -B tests/bike_service.py ../ai-marketing-kit/mkit
