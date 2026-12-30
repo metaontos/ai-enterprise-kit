@@ -1,0 +1,12 @@
+{
+  "contract": "product-context/1",
+  "revision": 1,
+  "product_id": "PRD-02",
+  "product_slug": "photo",
+  "description": "Предварительная оценка по снимку",
+  "price": 500,
+  "max_cac": 100,
+  "currency": "RUB",
+  "restrictions": "Без гарантии срока",
+  "decision": "Учебное решение D-01"
+}

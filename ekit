@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+import argparse
+import hashlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+kit = Path(__file__).resolve().parent
+sys.path.insert(0, str(kit / "core"))
+sys.path.insert(0, str(kit / "core/skills/edgy/scripts"))
+from repository import *
+
+
+def init(a):
+    slug(a.id)
+    r = Path(a.path).resolve()
+    need(not r.exists() and kit not in r.parents, "Нужен новый каталог вне upstream")
+    need(a.name.strip(), "Нет названия")
+    shutil.copytree(kit / "core/templates/project", r)
+    for folder in ("enterprise", "knowledge", "decisions", "changes/proposals",
+                   "changes/journal", "strategy/products", "snapshots", "output",
+                   "inbox/approvals", "integrations/marketing"):
+        save(r / folder / ".gitkeep", "")
+    for folder in ("agents", "playbooks", "policies"):
+        shutil.copytree(kit / "core" / folder, r / folder)
+    save(r / "ekit.yaml", dict(enterprise_id=a.id, name=a.name, kit_version=version,
+                              runtime=a.runtime, state=a.state))
+    save(r / "ekit", '#!/bin/sh\nexec "${EKIT_HOME:-$(dirname "$0")/../ai-enterprise-kit}/ekit" "$@"\n')
+    (r / "ekit").chmod(0o755)
+    sync(r, a.runtime)
+    subprocess.run(["git", "init", "-q", "-b", "main", str(r)], check=True)
+    print(r)
+
+
+def trae_agent(name, source):
+    body = source.read_text(encoding="utf-8")
+    if body.startswith("---\n"):
+        body = body.split("---\n", 2)[2]
+    description = {
+        "tutor": "Tutor: объяснить EDGY, проверить понимание, провести упражнение или обсудить выбор основателя без исполнения.",
+        "architect": "Проверить границы, типы и связи EDGY, предложить проект изменений в чате.",
+        "analyst": "Проверить источники, расхождения и основания бизнес-гипотез, не изменяя данные.",
+    }[name]
+    prefix = ("---\nname: " + name + "\ndescription: " + json.dumps(description, ensure_ascii=False)
+              + '\ntools: "Read,Skill"\nmcpServers: []\n---\n\n')
+    return (prefix + "Верни результат основному Agent только текстом. Не записывай файлы. "
+            + ("Используй enterprise-tutor. Учитывай переданную позицию ученика. "
+               "Если профиль недоступен, используй режим, переданный основным Agent."
+               if name == "tutor" else "Используй edgy. Любой кандидат является только черновиком в ответе.")
+            + "\n\n" + body.lstrip()).encode()
+
+
+def installation(r, runtime):
+    dest = r / {"trae": ".trae", "generic": ".agents", "claude": ".claude",
+                "opencode": ".opencode"}[runtime]
+    role = kit / "core/agents/tutor.md"
+    files = [(role, r / "agents/tutor.md")]
+    if runtime == "trae":
+        files.append((kit / "core/runtime/trae/enterprise.md", dest / "rules/enterprise.md"))
+        for name in ("architect", "analyst", "tutor"):
+            source = kit / f"core/agents/{name}.md"
+            if name != "tutor":
+                files.append((source, r / f"agents/{name}.md"))
+            files.append((source, dest / f"agents/{name}.md"))
+    else:
+        files.append((role, dest / "agents/tutor.md"))
+    for name in ("edgy", "enterprise-tutor"):
+        source = kit / "core/skills" / name
+        need((source / "SKILL.md").is_file(), f"Нет навыка {name}")
+        files.extend((p, dest / "skills" / name / p.relative_to(source))
+                     for p in source.rglob("*") if p.is_file()
+                     and p.name != ".DS_Store" and "__pycache__" not in p.parts)
+    return dest, files
+
+
+def sync(r, runtime, check=False):
+    dest, files = installation(r, runtime)
+    pending = []
+    for p, target in files:
+        local_path(r, target)
+        adapter = runtime == "trae" and target.parent == dest / "agents"
+        content = trae_agent(p.stem, p) if adapter else p.read_bytes()
+        if check:
+            need(target.is_file(), f"Не установлен: {target}")
+        if target.is_file() and target.read_bytes() == content:
+            continue
+        legacy = (not check and adapter and p.stem == "tutor" and target.is_file()
+                  and target.read_bytes() == p.read_bytes())
+        if (not check and p == kit / "core/skills/enterprise-tutor/references/ed.md"
+                and target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()
+                == "d9e2a490604ff9682b8e7e6e554f9bcd3d68de44eee9e9b87ce250f4131d08b3"):
+            # Only the unmodified 0.5.1 introductory card may be upgraded.
+            legacy = True
+            adapter = True
+        need(not target.exists() or legacy,
+             f"Локальные отличия: {target}. Сначала сравните версии.")
+        pending.append((p, target, content if adapter else None, legacy))
+    if check:
+        print(f"OK: {runtime}, {len(files)} файлов. Диалог в IDE проверяется отдельно.")
+        return
+    for p, target, content, legacy in pending:
+        if content is not None:
+            save(target, content.decode(), replace=legacy)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, target)
+    print(dest)
+
+
+def local_path(r, target):
+    for path in target.relative_to(r).parents:
+        need(not (r / path).is_symlink() and
+             (not (r / path).exists() or (r / path).is_dir()), f"Неверный каталог: {path}")
+    need(not target.is_symlink(), f"Ссылка вместо файла: {target}")
+
+
+def tutor(r, mode):
+    path = r / "private/learning/profile.json"
+    local_path(r, path)
+    profile = read(path) if path.exists() else {"schema": "enterprise-tutor/1",
+        "mode": "on-demand", "minutes_per_week": 25,
+        "tracks": {t: "unassessed" for t in ("ED", "EA", "PM")}}
+    need(isinstance(profile, dict) and profile.get("schema") == "enterprise-tutor/1"
+         and profile.get("mode") in modes, "Проверьте формат профиля Tutor")
+    if mode:
+        need(subprocess.run(["git", "check-ignore", "-q", "--", str(path)],
+                            cwd=r).returncode == 0, "Сначала исключите /private/ из Git")
+        profile["mode"] = mode
+        save(path, profile, replace=True)
+    print(f"Tutor: {profile['mode']} • {path.relative_to(r)}")
+
+
+version = (kit / "VERSION").read_text().strip()
+p = argparse.ArgumentParser(description="AI Enterprise Kit • локальный репозиторий")
+cmd = p.add_subparsers(dest="cmd", required=True)
+runtimes = ["trae", "generic", "claude", "opencode"]
+i = cmd.add_parser("init")
+i.add_argument("path")
+i.add_argument("--id", required=True)
+i.add_argument("--name", required=True)
+i.add_argument("--runtime", choices=runtimes, default="trae")
+i.add_argument("--state", choices=["current", "target"], default="current")
+cmd.add_parser("sync").add_argument("runtime", choices=runtimes)
+modes = ("off", "on-demand", "embedded", "guided")
+t = cmd.add_parser("tutor").add_mutually_exclusive_group()
+t.add_argument("--mode", choices=modes)
+t.add_argument("--check-trae", action="store_true", help="Сверить установку без записи")
+cmd.add_parser("explore").add_argument("--spec", type=Path)
+for name in ("version", "status", "validate", "snapshot"):
+    cmd.add_parser(name)
+for name in ("propose", "review", "history", "retire"):
+    cmd.add_parser(name).add_argument("item")
+for name in ("approve", "reject"):
+    c = cmd.add_parser(name)
+    c.add_argument("item")
+    c.add_argument("--owner", required=True)
+    c.add_argument("--reason", required=True)
+c = cmd.add_parser("connect")
+c.add_argument("marketing")
+c.add_argument("--mkit", required=True)
+c = cmd.add_parser("export")
+c.add_argument("target", choices=["marketing"])
+choice = c.add_mutually_exclusive_group(required=True)
+choice.add_argument("brief", nargs="?")
+choice.add_argument("--product")
+choice.add_argument("--business", action="store_true")
+c.add_argument("--dry-run", action="store_true")
+c = cmd.add_parser("import")
+c.add_argument("source", choices=["marketing"])
+c.add_argument("--review", action="store_true", required=True)
+c = cmd.add_parser("evidence")
+c.add_argument("package")
+c.add_argument("claim")
+c.add_argument("stance", choices=["supports", "contradicts"])
+
+
+def run(a):
+    if a.cmd == "version":
+        return print(version)
+    if a.cmd == "init":
+        return init(a)
+    r = Path.cwd()
+    need((r / "ekit.yaml").is_file(), "Запускайте в корне инстанса")
+    cfg = read(r / "ekit.yaml")
+    if a.cmd == "tutor":
+        if a.check_trae:
+            sync(r, "trae", check=True)
+        return tutor(r, a.mode)
+    if a.cmd == "sync":
+        return sync(r, a.runtime)
+    if a.cmd in ("connect", "export", "import", "evidence"):
+        from bridge import enterprise_action
+        return enterprise_action(kit, r, cfg, a)
+    head, data, registry = load_repo(r, cfg)
+    if a.cmd in ("status", "validate"):
+        print(cfg["name"], head, "записей:", len(registry), "на рассмотрении:",
+              pending(r), "пустой репозиторий" if not registry else "OK")
+    elif a.cmd in ("snapshot", "explore"):
+        need(registry, "Нет модели. Начните с propose.")
+        out = r / "snapshots" / (head + ".json")
+        save(out, data)
+        print(out)
+        if a.cmd == "explore":
+            target = r / "output" / (head + ("-" + a.spec.stem if a.spec else "") + ".html")
+            if target.exists():
+                target = target.with_name(target.stem + "-" + uuid.uuid4().hex[:6] + ".html")
+            subprocess.run([sys.executable, "-B", str(kit / "core/skills/edgy/scripts/view_builder.py"),
+                            str(out), "--out", str(target)] + (["--spec", a.spec] if a.spec else []), check=True)
+    elif a.cmd == "history":
+        for path in journal(r):
+            entry = read(path)
+            if a.item in entry["records"]:
+                print(path.stem, entry["owner"], entry["reason"], entry["records"][a.item])
+    elif a.cmd == "propose":
+        propose(r, cfg, read(Path(a.item)))
+    elif a.cmd == "retire":
+        need(a.item in registry, "Неизвестный ID")
+        remove = {a.item}
+        rows, _ = index(data)
+        if "type" in rows[a.item] or "verb" in rows[a.item]:
+            remove.add(rows[a.item]["claim"])
+        for layer in LAYERS:
+            for group, records in data[layer].items():
+                data[layer][group] = [x for x in records if x["id"] not in remove]
+        propose(r, cfg, data)
+    else:
+        decide(r, cfg, a)
+
+
+try:
+    run(p.parse_args())
+except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+    sys.exit(f"Ошибка: {exc}")

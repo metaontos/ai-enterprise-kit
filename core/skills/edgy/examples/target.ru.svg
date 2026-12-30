@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 1340 570" width="1340" height="570">
+<title>edgy</title>
+<defs><marker id="classic-000000" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#000000" /></marker><marker id="classic-333333" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333333" /></marker><marker id="open-333333" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#333333" stroke-width="1.5" /></marker></defs>
+<rect x="-20" y="-20" width="1340" height="570" fill="#ffffff" />
+<rect x="0" y="0" width="1300" height="530" fill="none" stroke="#e0e0e0" stroke-dasharray="4,4" />
+<g class="deco" data-role="container">
+<rect x="60.0" y="60.0" width="320.0" height="156.0" rx="4.7" fill="#e3ffee" stroke="#ffffff" stroke-width="2" />
+<text x="76.0" y="78.0" font-family="Helvetica, Arial, sans-serif" font-size="12.0" fill="#333333" text-anchor="start" font-weight="bold">Идентичность</text>
+</g>
+<g class="deco" data-role="container">
+<rect x="440.0" y="60.0" width="240.0" height="392.0" rx="7.2" fill="#e6edff" stroke="#ffffff" stroke-width="2" />
+<text x="456.0" y="78.0" font-family="Helvetica, Arial, sans-serif" font-size="12.0" fill="#333333" text-anchor="start" font-weight="bold">Архитектура</text>
+</g>
+<g class="deco" data-role="container">
+<rect x="940.0" y="60.0" width="240.0" height="264.0" rx="7.2" fill="#ffe6ef" stroke="#ffffff" stroke-width="2" />
+<text x="956.0" y="78.0" font-family="Helvetica, Arial, sans-serif" font-size="12.0" fill="#333333" text-anchor="start" font-weight="bold">Опыт</text>
+</g>
+<g class="el" data-id="PRO-01" data-occ="edgy/5" data-type="process" data-facet="architecture">
+<polygon points="460.0,96.0 580.0,96.0 600.0,136.0 580.0,176.0 460.0,176.0" fill="#a6c0ff" stroke="#FFFFFF" stroke-width="2" />
+<text x="530.0" y="136.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Осмотр вещи</text>
+<text x="530.0" y="148.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[PRO-01] со слов</text>
+</g>
+<g class="el" data-id="CAP-01" data-occ="edgy/6" data-type="capability" data-facet="architecture">
+<rect x="460.0" y="224.0" width="180.0" height="80.0" rx="4.0" fill="#a6c0ff" stroke="#FFFFFF" stroke-width="2" />
+<text x="550.0" y="264.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Оценка трудоёмкости</text>
+<text x="550.0" y="276.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[CAP-01] гипотеза</text>
+</g>
+<g class="el" data-id="AST-01" data-occ="edgy/7" data-type="asset" data-facet="architecture">
+<rect x="460.0" y="352.0" width="140.0" height="80.0" rx="0.0" fill="#a6c0ff" stroke="#FFFFFF" stroke-width="2" />
+<text x="530.0" y="392.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Журнал заказов</text>
+<text x="530.0" y="404.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[AST-01] гипотеза</text>
+</g>
+<g class="el" data-id="PUR-01" data-occ="edgy/8" data-type="purpose" data-facet="identity">
+<rect x="80.0" y="96.0" width="280.0" height="100.0" rx="5.0" fill="#80ffb7" stroke="#FFFFFF" stroke-width="2" />
+<text x="220.0" y="137.8" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Избавить клиента от лишней</text>
+<text x="220.0" y="154.6" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">поездки</text>
+<text x="220.0" y="166.4" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[PUR-01] гипотеза</text>
+</g>
+<g class="el" data-id="PRD-01" data-occ="edgy/9" data-type="product" data-facet="intersection">
+<rect x="720.0" y="170.0" width="180.0" height="80.0" rx="0.0" fill="#e599ff" stroke="#FFFFFF" stroke-width="2" />
+<text x="810.0" y="210.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Ремонт одежды</text>
+<text x="810.0" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[PRD-01] со слов</text>
+</g>
+<g class="el" data-id="TSK-01" data-occ="edgy/10" data-type="task" data-facet="experience">
+<rect x="960.0" y="96.0" width="200.0" height="80.0" rx="4.0" fill="#ff99bd" stroke="#FFFFFF" stroke-width="2" />
+<text x="1060.0" y="136.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Узнать срок до поездки</text>
+<text x="1060.0" y="148.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[TSK-01] со слов</text>
+</g>
+<g class="el" data-id="CHN-01" data-occ="edgy/11" data-type="channel" data-facet="experience">
+<rect x="960.0" y="224.0" width="190.0" height="80.0" rx="0.0" fill="#ff99bd" stroke="#FFFFFF" stroke-width="2" />
+<text x="1055.0" y="264.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Переписка с мастером</text>
+<text x="1055.0" y="276.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[CHN-01] со слов</text>
+</g>
+<g class="el" data-id="PRD-02" data-occ="edgy/12" data-type="product" data-facet="intersection">
+<rect x="720.0" y="270.0" width="180.0" height="80.0" rx="0.0" fill="#e599ff" stroke="#FFFFFF" stroke-width="2" />
+<text x="810.0" y="310.2" font-family="Helvetica, Arial, sans-serif" font-size="14.0" fill="#000000" text-anchor="middle" font-weight="bold">Оценка срока по фото</text>
+<text x="810.0" y="322.0" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="middle">[PRD-02] предложение</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="20.0" y="486.0" width="1260.0" height="32.0" rx="1.6" fill="#fafafa" stroke="#e5e5e5" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="36.0" y="506.0" font-family="Helvetica, Arial, sans-serif" font-size="10.0" fill="#000000" text-anchor="start" font-weight="bold">EDGY 23 · Легенда</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="160.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#80ffb7" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="184.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="7.5" fill="#000000" text-anchor="start">Идентичность</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="227.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#a6c0ff" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="251.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Архитектура</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="313.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#ff99bd" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="337.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Опыт</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="396.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#ffd580" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="420.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Бренд</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="458.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#e599ff" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="482.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Продукт</text>
+</g>
+<g class="deco" data-role="legend">
+<rect x="527.0" y="496.0" width="14.0" height="12.0" rx="1.8" fill="#80eaff" stroke="#ffffff" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<text x="551.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Организация</text>
+</g>
+<g class="deco" data-role="legend">
+<text x="654.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Связь</text>
+</g>
+<g class="deco" data-role="legend">
+<text x="722.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Поток</text>
+</g>
+<g class="deco" data-role="legend">
+<text x="792.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Состав</text>
+</g>
+<g class="deco" data-role="legend">
+<text x="862.0" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="9.0" fill="#000000" text-anchor="start">Влияние</text>
+</g>
+<g class="edge" data-src="PRD-01" data-tgt="CAP-01" data-verb="requires" data-kind="link">
+<path d="M 720.0,210.0 L 680.0,210.0 L 680.0,236.0 L 640.0,236.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="656.1" y="209.2" width="47.7" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="680.0" y="220.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">требует</text>
+</g>
+<g class="edge" data-src="PRO-01" data-tgt="CAP-01" data-verb="realises" data-kind="link">
+<path d="M 530.0,176.0 L 530.0,200.0 L 550.0,200.0 L 550.0,224.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="517.1" y="186.2" width="45.9" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="540.0" y="197.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">реализует</text>
+</g>
+<g class="edge" data-src="CAP-01" data-tgt="AST-01" data-verb="requires" data-kind="link">
+<path d="M 550.0,304.0 L 550.0,328.0 L 530.0,328.0 L 530.0,352.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="516.1" y="314.2" width="47.7" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="540.0" y="325.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">требует</text>
+</g>
+<g class="edge" data-src="TSK-01" data-tgt="CHN-01" data-verb="uses" data-kind="link">
+<path d="M 1060.0,176.0 L 1060.0,200.0 L 1055.0,200.0 L 1055.0,224.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="1041.9" y="186.2" width="31.2" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="1057.5" y="197.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">использует</text>
+</g>
+<g class="edge" data-src="PRD-02" data-tgt="TSK-01" data-verb="serves" data-kind="link">
+<path d="M 900.0,310.0 L 930.0,310.0 L 930.0,136.0 L 960.0,136.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="909.8" y="209.2" width="40.4" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="930.0" y="220.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">решает</text>
+</g>
+<g class="edge" data-src="PRD-02" data-tgt="CAP-01" data-verb="requires" data-kind="link">
+<path d="M 720.0,310.0 L 680.0,310.0 L 680.0,292.0 L 640.0,292.0" fill="none" stroke="#000000" stroke-width="2" marker-end="url(#classic-000000)" />
+<rect x="656.1" y="287.2" width="47.7" height="14.3" fill="#ffffff" fill-opacity="0.8" />
+<text x="680.0" y="298.2" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#000000" text-anchor="middle" stroke="white" stroke-width="3" paint-order="stroke">требует</text>
+</g>
+<g class="deco" data-role="legend">
+<path d="M 616.0,502.0 L 644.0,502.0" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#classic-333333)" />
+</g>
+<g class="deco" data-role="legend">
+<path d="M 684.0,502.0 L 712.0,502.0" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#open-333333)" />
+</g>
+<g class="deco" data-role="legend">
+<path d="M 754.0,502.0 L 782.0,502.0" fill="none" stroke="#333333" stroke-width="1" />
+</g>
+<g class="deco" data-role="legend">
+<path d="M 824.0,502.0 L 852.0,502.0" fill="none" stroke="#333333" stroke-width="1" stroke-dasharray="6,4" marker-end="url(#open-333333)" />
+</g>
+</svg>

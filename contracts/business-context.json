@@ -1,0 +1,8 @@
+{
+  "contract": "business-context/1",
+  "revision": 1,
+  "purpose": "Помогать с ремонтом",
+  "goals": "Проверить спрос",
+  "restrictions": "Не обещать сроки",
+  "decision": "Учебное решение D-02"
+}

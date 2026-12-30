@@ -1,0 +1,89 @@
+{
+  "profile": "edgy-ru/1",
+  "scope": "Сверка двух смет до подписания",
+  "state": "target",
+  "elements": [
+    {
+      "id": "TSK-01",
+      "type": "task",
+      "name": "Выяснить различия до подписания",
+      "status": "reported",
+      "basis": "Учебный эпизод в startup.md"
+    },
+    {
+      "id": "PRD-01",
+      "type": "product",
+      "name": "Ручная сверка смет",
+      "status": "proposed",
+      "basis": "Проект платной пробы в startup.md"
+    },
+    {
+      "id": "CAP-01",
+      "type": "capability",
+      "name": "Сопоставление позиций",
+      "status": "proposed",
+      "basis": "Проект платной пробы в startup.md"
+    },
+    {
+      "id": "PRO-01",
+      "type": "process",
+      "name": "Сверка состава работ",
+      "status": "proposed",
+      "basis": "Проект платной пробы в startup.md"
+    },
+    {
+      "id": "BRD-01",
+      "type": "brand",
+      "name": "Понятные различия",
+      "status": "proposed",
+      "basis": "Проект платной пробы в startup.md"
+    }
+  ],
+  "relations": [
+    {
+      "id": "REL-01",
+      "source": "PRD-01",
+      "target": "TSK-01",
+      "kind": "core",
+      "verb": "serves",
+      "status": "proposed",
+      "basis": "Учебный план S2, startup.md"
+    },
+    {
+      "id": "REL-02",
+      "source": "PRD-01",
+      "target": "CAP-01",
+      "kind": "core",
+      "verb": "requires",
+      "status": "proposed",
+      "basis": "Учебный план S2, startup.md"
+    },
+    {
+      "id": "REL-03",
+      "source": "PRO-01",
+      "target": "CAP-01",
+      "kind": "core",
+      "verb": "realises",
+      "status": "proposed",
+      "basis": "Учебный план S2, startup.md"
+    },
+    {
+      "id": "REL-04",
+      "source": "PRO-01",
+      "target": "PRD-01",
+      "kind": "core",
+      "verb": "creates",
+      "status": "proposed",
+      "basis": "Учебный план S2, startup.md"
+    },
+    {
+      "id": "REL-05",
+      "source": "PRD-01",
+      "target": "BRD-01",
+      "kind": "core",
+      "verb": "embodies",
+      "status": "proposed",
+      "basis": "Учебный план S2, startup.md"
+    }
+  ]
+}

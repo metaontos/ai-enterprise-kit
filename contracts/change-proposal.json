@@ -1,0 +1,9 @@
+{
+  "contract": "change-proposal/1",
+  "revision": 1,
+  "product_id": "PRD-02",
+  "product_slug": "photo",
+  "proposal": "Проверить пакет услуг",
+  "reason": "Вопросы клиентов",
+  "evidence": "Учебный отчёт R-01"
+}

@@ -1,0 +1,16 @@
+{
+  "contract": "marketing-evidence/1",
+  "revision": 1,
+  "product_id": "PRD-02",
+  "product_slug": "photo",
+  "experiment": "EXP-01",
+  "start": "2026-12-01",
+  "end": "2026-12-14",
+  "report": "Учебный отчёт R-01",
+  "metrics": {
+    "clicks": 80,
+    "leads": 12,
+    "new_customers": 4,
+    "spend_rub": 800
+  }
+}

@@ -1,0 +1,294 @@
+{
+  "$schema": "../schemas/enterprise.schema.json",
+  "profile": "edgy-ru/2",
+  "scope": "Мастерская: срок выдачи",
+  "state": "target",
+  "enterprise": {
+    "elements": [
+      {
+        "id": "TSK-01",
+        "type": "task",
+        "name": "Узнать срок до поездки",
+        "claim": "KTSK-01"
+      },
+      {
+        "id": "PRD-02",
+        "type": "product",
+        "name": "Оценка срока по фото",
+        "claim": "KPRD-02",
+        "tags": [
+          "пилот"
+        ],
+        "properties": {
+          "формат": "вручную",
+          "снимков": 2
+        }
+      },
+      {
+        "id": "CAP-01",
+        "type": "capability",
+        "name": "Оценка трудоёмкости",
+        "claim": "KCAP-01"
+      },
+      {
+        "id": "PRO-02",
+        "type": "process",
+        "name": "Проверка двух фото",
+        "claim": "KPRO-02"
+      },
+      {
+        "id": "OUT-01",
+        "type": "outcome",
+        "name": "Срок известен до визита",
+        "claim": "KOUT-01",
+        "metrics": [
+          {
+            "name": "Целевая доля совпадений с очной оценкой",
+            "value": 80,
+            "unit": "%",
+            "period": "первые 10 осмотров"
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "REL-05",
+        "source": "PRD-02",
+        "verb": "serves",
+        "target": "TSK-01",
+        "kind": "core",
+        "claim": "KREL-05"
+      },
+      {
+        "id": "REL-06",
+        "source": "PRD-02",
+        "verb": "requires",
+        "target": "CAP-01",
+        "kind": "core",
+        "claim": "KREL-06"
+      },
+      {
+        "id": "REL-07",
+        "source": "PRO-02",
+        "verb": "realises",
+        "target": "CAP-01",
+        "kind": "core",
+        "claim": "KREL-07"
+      },
+      {
+        "id": "REL-08",
+        "source": "PRO-02",
+        "verb": "creates",
+        "target": "PRD-02",
+        "kind": "core",
+        "claim": "KREL-08"
+      },
+      {
+        "id": "REL-09",
+        "source": "PRD-02",
+        "verb": "помогает получить",
+        "target": "OUT-01",
+        "kind": "link",
+        "claim": "KREL-09"
+      }
+    ],
+    "views": [
+      {
+        "id": "VIEW-01",
+        "name": "От задачи до исполнения",
+        "question": "Что должно работать до визита?",
+        "elements": [
+          "TSK-01",
+          "PRD-02",
+          "CAP-01",
+          "PRO-02"
+        ],
+        "relations": [
+          "REL-05",
+          "REL-06",
+          "REL-07",
+          "REL-08"
+        ]
+      }
+    ]
+  },
+  "knowledge": {
+    "claims": [
+      {
+        "id": "KTSK-01",
+        "subject": "TSK-01",
+        "kind": "reported",
+        "statement": "Заказчик хочет знать срок до поездки",
+        "confidence": "unrated",
+        "basis": "Учебный бриф мастерской, examples/decision.md"
+      },
+      {
+        "id": "KPRD-02",
+        "subject": "PRD-02",
+        "kind": "proposed",
+        "statement": "Предложить предварительную оценку срока по фото",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KCAP-01",
+        "subject": "CAP-01",
+        "kind": "proposed",
+        "statement": "Для оценки нужна способность определять трудоёмкость",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KPRO-02",
+        "subject": "PRO-02",
+        "kind": "proposed",
+        "statement": "Предложен просмотр двух ракурсов",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KOUT-01",
+        "subject": "OUT-01",
+        "kind": "proposed",
+        "statement": "Желаемый результат: срок известен до поездки",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KREL-05",
+        "subject": "REL-05",
+        "kind": "proposed",
+        "statement": "Предварительная оценка должна помочь заказчику спланировать визит",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KREL-06",
+        "subject": "REL-06",
+        "kind": "proposed",
+        "statement": "Оценка срока требует оценки трудоёмкости",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KREL-07",
+        "subject": "REL-07",
+        "kind": "proposed",
+        "statement": "Просмотр двух фото должен позволить оценить трудоёмкость",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KREL-08",
+        "subject": "REL-08",
+        "kind": "proposed",
+        "statement": "Результат просмотра передаём клиенту как предварительную оценку",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "KREL-09",
+        "subject": "REL-09",
+        "kind": "proposed",
+        "statement": "Сервис должен сделать срок известным до визита",
+        "confidence": "unrated",
+        "basis": "Учебное предложение, не внедрено"
+      },
+      {
+        "id": "HYP-01",
+        "subject": "REL-07",
+        "kind": "hypothesis",
+        "statement": "Двух фото достаточно для надёжной оценки срока простого ремонта",
+        "confidence": "low",
+        "confidenceReason": "В учебном журнале есть расхождение; всего два осмотра",
+        "basis": "Проверяется по очному осмотру, не по числу заказов"
+      }
+    ],
+    "sources": [
+      {
+        "id": "SRC-01",
+        "title": "Вымышленный журнал пилота",
+        "locator": "examples/pilot.md, случаи A и B"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EV-01",
+        "source": "SRC-01",
+        "claim": "HYP-01",
+        "stance": "supports",
+        "excerpt": "Случай A: очный срок попал в предварительный диапазон."
+      },
+      {
+        "id": "EV-02",
+        "source": "SRC-01",
+        "claim": "HYP-01",
+        "stance": "contradicts",
+        "excerpt": "Случай B: на фото не видна подкладка, очный срок вышел за диапазон."
+      }
+    ]
+  },
+  "decisions": {
+    "questions": [
+      {
+        "id": "Q-01",
+        "question": "Предлагать ли оценку по фото всем заказчикам?",
+        "subjects": [
+          "PRD-02",
+          "REL-07"
+        ]
+      }
+    ],
+    "options": [
+      {
+        "id": "OPT-01",
+        "question": "Q-01",
+        "name": "Оставить только очную оценку",
+        "tradeoff": "Ниже риск ошибки, но нужна поездка",
+        "claims": [
+          "KTSK-01"
+        ]
+      },
+      {
+        "id": "OPT-02",
+        "question": "Q-01",
+        "name": "Пока ограничиться пилотом",
+        "tradeoff": "Нужны время мастера и контроль ошибок",
+        "claims": [
+          "HYP-01",
+          "KREL-07"
+        ]
+      }
+    ],
+    "experiments": [
+      {
+        "id": "EXP-01",
+        "claim": "HYP-01",
+        "plan": "Сопоставить первые десять предварительных оценок простого ремонта с очными за две недели.",
+        "success": "Не менее восьми совпадений из десяти",
+        "failure": "Не более пяти совпадений из десяти. Шесть или семь: результат неясен.",
+        "stop": "Более часа работы на пилот или риск просрочки",
+        "status": "running",
+        "evidence": [
+          "EV-01",
+          "EV-02"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "DEC-01",
+        "question": "Q-01",
+        "option": "OPT-02",
+        "claims": [
+          "HYP-01",
+          "KTSK-01"
+        ],
+        "rationale": "Два случая расходятся. Не обещать точную дату всем до окончания проверки.",
+        "status": "proposed",
+        "revisit": "После десяти осмотров, через две недели или раньше при достижении ограничения."
+      }
+    ]
+  }
+}

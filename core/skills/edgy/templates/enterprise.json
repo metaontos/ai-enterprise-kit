@@ -1,0 +1,37 @@
+{
+  "profile": "edgy-ru/2",
+  "scope": "Учебная граница: первый заказ",
+  "state": "target",
+  "enterprise": {
+    "elements": [
+      {
+        "id": "TSK-01",
+        "type": "task",
+        "name": "Узнать срок до поездки",
+        "claim": "KTSK-01"
+      }
+    ],
+    "relations": [],
+    "views": []
+  },
+  "knowledge": {
+    "sources": [],
+    "claims": [
+      {
+        "id": "KTSK-01",
+        "subject": "TSK-01",
+        "kind": "hypothesis",
+        "statement": "Человеку важно знать срок до поездки",
+        "confidence": "unrated",
+        "basis": "Учебное допущение, нужна беседа"
+      }
+    ],
+    "evidence": []
+  },
+  "decisions": {
+    "questions": [],
+    "options": [],
+    "experiments": [],
+    "decisions": []
+  }
+}

@@ -1,0 +1,42 @@
+AI Enterprise Kit
+Copyright 2026 AI Enterprise Kit contributors
+
+Except where separately identified, the original software, instructions,
+templates and documentation of this project are licensed under the Apache
+License, Version 2.0. See LICENSE. This notice does not replace or modify
+the licenses of third-party material. Retain the applicable notices and
+license texts when redistributing the corresponding components.
+
+edgy-skills (Apache-2.0, with separately licensed EDGY material)
+Copyright 2026 Roope Ahola
+https://github.com/Rahola/edgy-skills/tree/511bd269dc3dabd710d5897c5df7681d818a3625
+The complete original attribution and copyright line are preserved in
+core/skills/edgy/NOTICE. Distribute that file with the skill, together
+with core/skills/edgy/LICENSE and CITATION.cff. This distribution includes
+a Russian adaptation, selected upstream tools, local examples, validation
+and a viewer. The modified parser increases spacing between cards.
+
+EDGY 23: Language Foundations (CC BY-SA 4.0)
+Intersection Group and Milan Guenther
+https://enterprise.design/wiki/License
+https://creativecommons.org/licenses/by-sa/4.0/
+EDGY stencils, reproduced notation and adapted EDGY content, including
+Russian translations of EDGY material and EDGY-derived visual content,
+are provided under CC BY-SA 4.0, not Apache-2.0. Changes include Russian
+terminology, example diagrams and teaching adaptations. The translation
+is unofficial. No endorsement by the original creators is implied.
+
+Diagram Design (MIT)
+Copyright (c) 2025 Cathryn Lavery
+https://github.com/cathrynlavery/diagram-design/tree/917cb1c9ad547d7a30fa8be2cfbc2e94ec5c49cb
+Selected style and layout excerpts and adaptations are described in
+core/skills/edgy/vendor/diagram-design/NOTICE.md. Include the full MIT
+notice in core/skills/edgy/vendor/diagram-design/LICENSE with copies or
+substantial portions of that material.
+
+C4 model by Simon Brown
+https://c4model.com/
+https://creativecommons.org/licenses/by/4.0/
+The C4 website and example diagrams are credited under CC BY 4.0.
+The bundled C4 tool and fictional example come from edgy-skills.
+Referencing C4 does not relicense that software.

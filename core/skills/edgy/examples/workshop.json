@@ -1,0 +1,54 @@
+{
+  "period": "Месяц",
+  "currency": "RUB",
+  "scenarios": [
+    {
+      "name": "Без изменений",
+      "hours": 120,
+      "committed": 30,
+      "reserve": 10,
+      "hours_per_order": 4,
+      "demand": 28,
+      "price": 6000,
+      "variable": 1500,
+      "fixed": 20000,
+      "owner_goal": 75000
+    },
+    {
+      "name": "Помощник",
+      "hours": 120,
+      "committed": 30,
+      "reserve": 10,
+      "hours_per_order": 3,
+      "demand": 28,
+      "price": 6000,
+      "variable": 2300,
+      "fixed": 20000,
+      "owner_goal": 75000
+    },
+    {
+      "name": "Новая цена",
+      "hours": 120,
+      "committed": 30,
+      "reserve": 10,
+      "hours_per_order": 4,
+      "demand": 18,
+      "price": 7000,
+      "variable": 1500,
+      "fixed": 20000,
+      "owner_goal": 75000
+    },
+    {
+      "name": "Слабый спрос",
+      "hours": 120,
+      "committed": 30,
+      "reserve": 10,
+      "hours_per_order": 4,
+      "demand": 15,
+      "price": 7000,
+      "variable": 1500,
+      "fixed": 20000,
+      "owner_goal": 75000
+    }
+  ]
+}

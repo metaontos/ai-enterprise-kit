@@ -1,0 +1,3 @@
+# audience-evidence/1
+
+Канал вместо лида: ./mkit export evidence файл.json. Поля как у marketing-evidence/1, но contract равен audience-evidence/1, добавлен channel (slug). metrics содержит целые неотрицательные opening и closing, необязательные joined, left, course_visits, channel_clicks, attributed_joins, intro_requests, intro_attended, course_interest. Неизвестное опускайте. Один пакет на канал, период и ревизию. Не приписывайте весь прирост продукту: product_id обозначает контекст исследования. При наличии нескольких источников не повторяйте остатки для каждого из них. Чистый прирост = closing минус opening. Это описательная статистика, а не объяснение причин. Уровень выводов по рекламным тестам и пороги лидов не изменены.

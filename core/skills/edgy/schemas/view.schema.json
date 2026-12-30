@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EDGY Views · спецификация показа",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile",
+    "start",
+    "audience"
+  ],
+  "properties": {
+    "profile": {
+      "const": "edgy-view/1"
+    },
+    "view": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[0-9]+$"
+    },
+    "start": {
+      "type": "string",
+      "enum": [
+        "map",
+        "overview",
+        "evidence",
+        "decision"
+      ]
+    },
+    "focus": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[0-9]+$"
+    },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "founder",
+        "team"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "question": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "subtitle": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

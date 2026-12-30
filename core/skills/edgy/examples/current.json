@@ -1,0 +1,94 @@
+{
+  "profile": "edgy-ru/1",
+  "scope": "Мастерская: срок выдачи",
+  "state": "current",
+  "elements": [
+    {
+      "id": "PUR-01",
+      "type": "purpose",
+      "name": "Избавить клиента от лишней поездки",
+      "status": "hypothesis",
+      "basis": "Интерпретация цели мастера"
+    },
+    {
+      "id": "PRD-01",
+      "type": "product",
+      "name": "Ремонт одежды",
+      "status": "reported",
+      "basis": "Учебный бриф: услуга мастерской"
+    },
+    {
+      "id": "TSK-01",
+      "type": "task",
+      "name": "Узнать срок до поездки",
+      "status": "reported",
+      "basis": "Учебный бриф: вопрос клиента"
+    },
+    {
+      "id": "CAP-01",
+      "type": "capability",
+      "name": "Оценка трудоёмкости",
+      "status": "hypothesis",
+      "basis": "Вывод из необходимости назвать срок"
+    },
+    {
+      "id": "PRO-01",
+      "type": "process",
+      "name": "Осмотр вещи",
+      "status": "reported",
+      "basis": "Учебный бриф: осмотр"
+    },
+    {
+      "id": "AST-01",
+      "type": "asset",
+      "name": "Журнал заказов",
+      "status": "hypothesis",
+      "basis": "Проверить, как ведётся загрузка"
+    },
+    {
+      "id": "CHN-01",
+      "type": "channel",
+      "name": "Переписка с мастером",
+      "status": "reported",
+      "basis": "Учебный бриф: запрос по фото"
+    }
+  ],
+  "relations": [
+    {
+      "id": "REL-01",
+      "source": "PRD-01",
+      "target": "CAP-01",
+      "kind": "core",
+      "verb": "requires",
+      "status": "hypothesis",
+      "basis": "Проверить зависимость ремонта от оценки"
+    },
+    {
+      "id": "REL-02",
+      "source": "PRO-01",
+      "target": "CAP-01",
+      "kind": "core",
+      "verb": "realises",
+      "status": "hypothesis",
+      "basis": "Проверить роль осмотра"
+    },
+    {
+      "id": "REL-03",
+      "source": "CAP-01",
+      "target": "AST-01",
+      "kind": "core",
+      "verb": "requires",
+      "status": "hypothesis",
+      "basis": "Спросить про журнал"
+    },
+    {
+      "id": "REL-04",
+      "source": "TSK-01",
+      "target": "CHN-01",
+      "kind": "core",
+      "verb": "uses",
+      "status": "reported",
+      "basis": "Учебный бриф: запрос по фото"
+    }
+  ]
+}
