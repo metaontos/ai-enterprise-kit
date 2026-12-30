@@ -97,6 +97,7 @@ cd ../my-enterprise
 | Сравнить предложение с последней принятой версией | `./ekit review C-ID` |
 | Принять или отклонить, указав основание | `./ekit approve C-ID --owner "Имя" --reason "Почему"` или `reject` с теми же аргументами |
 | Проверить реестр и получить снимок | `./ekit validate`, затем `./ekit snapshot` |
+| Закрыть отчёт или предложение из маркетинга | `./ekit close P-ID --owner "Имя" --reason "Почему"` |
 | Посмотреть историю записи | `./ekit history PRD-02` |
 | Построить карту по описанию представления | `./ekit explore --spec strategy/view.json` |
 
@@ -129,11 +130,12 @@ flowchart TB
 
 ### Подключение по желанию
 
-Пример рассчитан на совместимую локальную копию **AI Marketing Kit 0.2.0 с поддержкой `--authority enterprise`** в соседней папке `ai-marketing-kit`. Она не входит в этот репозиторий. Если у вас нет доступа к ней, пропустите этот раздел. Для автономной работы Marketing Kit без Enterprise используется другой режим: `--authority standalone`.
+[AI Marketing Kit](https://github.com/metaontos/ai-marketing-kit) хранится в отдельном открытом репозитории. Нужна версия 0.2.0 или новее, в папке рядом с `ai-enterprise-kit`. Для автономной работы Marketing Kit без Enterprise используется другой режим: `--authority standalone`.
 
 Из корня `my-enterprise`, созданного выше:
 
 ~~~sh
+git clone https://github.com/metaontos/ai-marketing-kit.git ../ai-marketing-kit
 ../ai-marketing-kit/mkit init ../my-marketing --authority enterprise --name "Мой бизнес"
 ./ekit connect ../my-marketing --mkit ../ai-marketing-kit/mkit
 cd ../my-marketing
@@ -184,6 +186,7 @@ python3 -B tests/public_files.py
 
 ~~~sh
 python3 -B tests/roundtrip.py ../ai-marketing-kit/mkit
+python3 -B tests/bike_service.py ../ai-marketing-kit/mkit
 ~~~
 
 ## Лицензия

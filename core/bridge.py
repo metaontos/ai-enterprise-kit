@@ -1,6 +1,8 @@
 """Enterprise side: publish approved projections, queue evidence and changes."""
+import sys
+
 from repository import *
-from exchange import channel, conf, send, receive, check, PROJECTIONS
+from exchange import channel, conf, send, receive, check, problems, PROJECTIONS
 
 def connect(kit, r, cfg, a):
     m = Path(a.marketing).resolve()
@@ -21,10 +23,67 @@ def connect(kit, r, cfg, a):
     print(ids)
 
 
+def cac_warning(root, packet):
+    """Compare with the limit marketing had when it prepared this report."""
+    b, m = packet["body"], packet["body"].get("metrics", {})
+    if not {"spend_rub", "new_customers"} <= m.keys():
+        return ""
+    for path in (channel(root, True) / "outbox").glob("P-*.json"):
+        sent = read(path)
+        p = sent["body"]
+        if sent["snapshot"] == packet["snapshot"] and p.get("product_id") == b["product_id"]:
+            cap, spend, new = p.get("max_cac"), m["spend_rub"], m["new_customers"]
+            if cap is None or p["currency"] != "RUB" or spend <= cap * new:
+                return ""
+            if not new:
+                return f"расход {spend:g} ₽ без новых клиентов, предел max_cac {cap:g} ₽" if spend > cap else ""
+            return f"новый клиент стоит {spend / new:.0f} ₽, предел max_cac {cap:g} ₽"
+    return ""
+
+
+def incoming(root):
+    """Packages from marketing that still wait for the owner."""
+    ch = channel(root, True)
+    if not (ch / "connection.local.json").exists():
+        return []
+    reg = load_repo(root, read(root / "ekit.yaml"))[2]
+    rows = []
+    for path in sorted((ch / "inbox").glob("P-*.json")):
+        receipt = ch / "receipts" / path.name
+        if receipt.exists() and read(receipt)["status"] == "closed":
+            continue
+        if "MS-" + str(int(path.stem[2:], 16)) in reg:
+            continue
+        packet = read(path)
+        b = packet["body"]
+        kind = "отчёт" if "metrics" in b else "предложение"
+        notes = [f'{kind} по {b["product_id"]}, ревизия {b["revision"]}']
+        if not current(reg, b):
+            notes.append("подготовлен для прежней версии" if "metrics" in b else "conflict: условия изменились")
+        if cac_warning(root, packet):
+            notes.append("ВНИМАНИЕ: " + cac_warning(root, packet))
+        if not receipt.exists():
+            notes.append("ещё не импортирован")
+        rows.append(path.stem + " " + "; ".join(notes))
+    return rows
+
+
+def close(r, a):
+    need(re.fullmatch("P-[0-9a-f]{24}", a.package), "Неверный ID пакета")
+    need(a.owner.strip() and a.reason.strip(), "Укажите владельца и обоснование")
+    path = channel(r, True) / "receipts" / (a.package + ".json")
+    need(path.is_file(), "Сначала выполните import marketing --review")
+    receipt = read(path)
+    need(receipt["status"] == "queued", "Пакет уже закрыт")
+    save(path, dict(status="closed", queued=receipt["at"], at=stamp(),
+                    owner=a.owner, reason=a.reason), replace=True)
+    print("Закрыто", a.package)
+
 
 
 def review(root, ent):
     ch = channel(root, ent)
+    new = 0
     for path in sorted((ch / "inbox").glob("P-*.json")):
         packet = receive(root, ent, path.stem)
         if (ch / "receipts" / path.name).exists():
@@ -39,10 +98,16 @@ def review(root, ent):
                 status += f': {b["channel"]}, чистое изменение {b["metrics"]["closing"]-b["metrics"]["opening"]:+d}; не доказательство причины'
             elif "metrics" in b and (b["metrics"].get("clicks", 0) < 30 or b["metrics"].get("leads", 0) < 5):
                 status += ": недостаточно данных для вывода"
+            for note in [cac_warning(root, packet), *problems(b)]:
+                if note:
+                    status += "; ВНИМАНИЕ: " + note
+        new += 1
         print(path.stem, status, encode(packet))
         if ent:
             save(root / "inbox/approvals" / path.name, dict(status=status, package=packet))
             save(ch / "receipts" / path.name, dict(status="queued", at=stamp()))
+    if ent and not new:
+        print("Новых пакетов нет. Ждут решения:", len(incoming(root)))
 
 
 def current(reg, b):
@@ -56,6 +121,8 @@ def enterprise_action(kit, r, cfg, a):
     need(conf(r, True)["enterprise_id"] == cfg["enterprise_id"], "Другая компания")
     if a.cmd == "import":
         return review(r, True)
+    if a.cmd == "close":
+        return close(r, a)
     head, data, reg = load_repo(r, cfg)
     rows, kinds = index(data)
     if a.cmd == "export":
@@ -86,6 +153,7 @@ def enterprise_action(kit, r, cfg, a):
     b = packet["body"]
     need("metrics" in b and kinds.get(a.claim) == "claims" and rows[a.claim]["subject"] == b["product_id"],
          "Нужно наблюдение и утверждение об этом продукте")
+    need(not problems(b), ". ".join(problems(b)))
     need(current(reg, b), "Историческая ревизия: только ручной анализ")
     m = b["metrics"]
     if b["contract"] == "audience-evidence/1":
@@ -100,4 +168,6 @@ def enterprise_action(kit, r, cfg, a):
         locator="integrations/marketing/inbox/" + a.package + ".json"))
     data["knowledge"]["evidence"].append(dict(id="ME-" + n, source="MS-" + n, claim=a.claim,
         stance=a.stance, excerpt=f'{b["start"]} / {b["end"]}, {b["experiment"]}: {json.dumps(m)}'))
+    if cac_warning(r, packet):
+        print("ВНИМАНИЕ:", cac_warning(r, packet), file=sys.stderr)
     propose(r, cfg, data)

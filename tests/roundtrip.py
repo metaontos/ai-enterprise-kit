@@ -118,7 +118,7 @@ with TemporaryDirectory() as work:
     eid = mk("export", "evidence", ev)
     proposal = mk("export", "proposal", f / "change-proposal.json")
     report = e("import", "marketing", "--review")
-    assert eid in report and proposal in report and not e("import", "marketing", "--review")
+    assert eid in report and proposal in report and "Новых пакетов нет" in e("import", "marketing", "--review")
     approve(e("evidence", eid, "KPRD-02", "supports"))
     e("evidence", eid, "KPRD-02", "supports", fail=True)
     snap = load(Path(e("snapshot")))

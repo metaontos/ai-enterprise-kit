@@ -37,6 +37,7 @@ python3 -B tests/public_files.py
 
 ~~~sh
 python3 -B tests/roundtrip.py ../ai-marketing-kit/mkit
+python3 -B tests/bike_service.py ../ai-marketing-kit/mkit
 ~~~
 
 Добавьте в индекс только проверенные файлы. Затем просмотрите изменения и проверьте весь индекс, включая данные об авторстве:

@@ -170,6 +170,10 @@ c.add_argument("--dry-run", action="store_true")
 c = cmd.add_parser("import")
 c.add_argument("source", choices=["marketing"])
 c.add_argument("--review", action="store_true", required=True)
+c = cmd.add_parser("close", help="Закрыть отчёт или предложение из маркетинга")
+c.add_argument("package")
+c.add_argument("--owner", required=True)
+c.add_argument("--reason", required=True)
 c = cmd.add_parser("evidence")
 c.add_argument("package")
 c.add_argument("claim")
@@ -190,13 +194,19 @@ def run(a):
         return tutor(r, a.mode)
     if a.cmd == "sync":
         return sync(r, a.runtime)
-    if a.cmd in ("connect", "export", "import", "evidence"):
+    if a.cmd in ("connect", "export", "import", "evidence", "close"):
         from bridge import enterprise_action
         return enterprise_action(kit, r, cfg, a)
     head, data, registry = load_repo(r, cfg)
     if a.cmd in ("status", "validate"):
         print(cfg["name"], head, "записей:", len(registry), "на рассмотрении:",
               pending(r), "пустой репозиторий" if not registry else "OK")
+        if a.cmd == "status":
+            from bridge import incoming
+            rows = incoming(r)
+            if rows:
+                print("Из маркетинга ждут решения:", len(rows))
+                print(*("  " + row for row in rows), sep="\n")
     elif a.cmd in ("snapshot", "explore"):
         need(registry, "Нет модели. Начните с propose.")
         out = r / "snapshots" / (head + ".json")

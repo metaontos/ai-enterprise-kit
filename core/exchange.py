@@ -59,12 +59,39 @@ def read(path):
 
 
 def fields(d, keys):
-    need(type(d) is dict and set(d) == set(keys.split()), "Ожидаются только поля: " + keys)
+    need(type(d) is dict, "Нужен объект с полями: " + keys)
+    missing, extra = sorted(set(keys.split()) - set(d)), sorted(set(d) - set(keys.split()))
+    need(not missing and not extra, ". ".join(
+        label + ", ".join(names) for label, names in
+        (("Не заполнены поля: ", missing), ("Лишние поля: ", extra)) if names))
+
+
+DATES = re.compile(r"(?<!\d)(?:(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])"
+                   r"|(?:\d\d\.\d\d ?[-–—] ?)?\d\d\.\d\d\.(?:19|20)\d\d)(?!\d)")
+DIGITS = re.compile(r"\+?\(?\d(?:[^\S\n]|[\d().‑–—-])*\d")
+AMOUNT = r"(\d{1,3}(?:[^\S\n]\d{3})+|\d{1,7})(?:\.\d\d?)?"
+RANGE = re.compile(AMOUNT + r"[^\S\n]*[-–—][^\S\n]*" + AMOUNT)
+
+
+def has_phone(s):
+    """Ten or more digits in one group, except dates and plausible amount ranges."""
+    for found in DIGITS.findall(DATES.sub("|", s)):
+        if len(re.sub(r"\D", "", found)) < 10:
+            continue
+        pair = RANGE.fullmatch(found)
+        if pair:
+            low, high = (int(re.sub(r"\D", "", x)) for x in pair.groups())
+            if low <= high <= low * 10:
+                continue
+        return True
+    return False
 
 
 def text(s):
     need(type(s) is str and s.strip() and len(s) < 2000 and "@" not in s
-         and not re.search(r"\d[\d ()-]{9,}\d", s), "Проверьте текст и персональные данные")
+         # Both patterns: packages accepted by earlier versions must stay readable.
+         and not (re.search(r"\d[\d ()-]{9,}\d", s) and has_phone(s)),
+         "Проверьте текст и персональные данные")
 
 
 PROJECTIONS = {
@@ -121,6 +148,18 @@ def check(b, outbound):
                  and math.isfinite(v) and v >= 0, "Проверьте метрику " + k)
 
 
+def problems(b):
+    """Stricter rules for new packages. Received ones are shown with a warning."""
+    found = [f"Поле {k}: похоже на номер телефона" for k, v in b.items()
+             if type(v) is str and has_phone(v)]
+    m = b.get("metrics", {})
+    if m and date.fromisoformat(b["end"]) > date.today():
+        found.append("Период ещё не закончился: end " + b["end"])
+    if "payments" in m and m.get("new_customers", 0) > m["payments"]:
+        found.append(f'Новых клиентов ({m["new_customers"]}) больше, чем оплат ({m["payments"]})')
+    return found
+
+
 def contract_key(b):
     return b.get("product_id", "business")
 
@@ -135,6 +174,7 @@ def conf(root, enterprise):
 
 def send(root, ent, b, snapshot, dry=False):
     check(b, ent)
+    need(not problems(b), ". ".join(problems(b)))
     c = conf(root, ent)
     peer = Path(c["peer"])
     reverse = conf(peer, not ent)
