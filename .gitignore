@@ -22,7 +22,10 @@ __pycache__/
 .venv/
 .idea/
 .vscode/
-.trae/
+**/.trae/*
+!/.trae/rules/
+/.trae/rules/*
+!/.trae/rules/ai-sdlc-lite.md
 .agents/
 .claude/
 .opencode/
