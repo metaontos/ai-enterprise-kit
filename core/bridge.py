@@ -4,6 +4,16 @@ import sys
 from repository import *
 from exchange import channel, conf, send, receive, check, problems, PROJECTIONS
 
+def project_id(path):
+    """The stored identifier of a project at path: (field, value) or None."""
+    if (path / "mkit.yaml").is_file():
+        found = re.search(r'^slug:\s*"?([a-z0-9-]+)', (path / "mkit.yaml").read_text(), re.M)
+        return ("marketing_id", found[1] if found else None)
+    if (path / "ekit.yaml").is_file():
+        return ("enterprise_id", read(path / "ekit.yaml").get("enterprise_id"))
+    return None
+
+
 def connect(kit, r, cfg, a):
     m = Path(a.marketing).resolve()
     cli = Path(a.mkit).resolve()
@@ -14,9 +24,25 @@ def connect(kit, r, cfg, a):
     name = re.search(r'^slug:\s*"?([a-z0-9-]+)', (m / "mkit.yaml").read_text(), re.M)
     need(name, "Не найден slug инстанса")
     ids = dict(enterprise_id=cfg["enterprise_id"], marketing_id=slug(name[1]))
-    for root, ent, peer in ((r, True, m), (m, False, r)):
+    sides = ((r, True, m), (m, False, r))
+    # All checks run before the first write, so a refusal changes no file.
+    for root, ent, peer in sides:
+        path = channel(root, ent) / "connection.local.json"
+        if not path.is_file():
+            continue
+        old = read(path)
+        was = {k: old.get(k) for k in ("enterprise_id", "marketing_id")}
+        need(was == ids, "Смена партнёра: было " + encode(was) + ", стало " + encode(ids))
+        prev = Path(old["peer"])
+        if prev != peer:
+            ident = project_id(prev)
+            if ident and ident[1] and ident[1] == ids.get(ident[0]):
+                need(False, "По прежнему пути " + str(prev) + " остался проект с теми же ID: "
+                     + str(peer) + ". Возможна копия")
+    for root, ent, peer in sides:
         ch = channel(root, ent)
-        save(ch / "connection.local.json", dict(**ids, peer=str(peer), mkit=str(cli), kit=str(kit)))
+        save(ch / "connection.local.json",
+             dict(**ids, peer=str(peer), mkit=str(cli), kit=str(kit)), replace=True)
         save(ch / ".gitignore", "connection.local.json\n")
         for folder in ("inbox", "outbox", "receipts"):
             save(ch / folder / ".gitkeep", "")

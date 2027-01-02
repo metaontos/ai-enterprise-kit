@@ -17,9 +17,19 @@ def journal(r):
     return sorted((r / "changes/journal").glob("S-*.json"))
 
 
+def published(r, cid):
+    """The (sid, entry) of the journal record that committed a proposal, else None."""
+    for path in journal(r):
+        entry = read(path)
+        if entry.get("proposal") == cid:
+            return path.stem, entry
+    return None
+
+
 def pending(r):
+    done = {e["proposal"] for e in (read(p) for p in journal(r)) if e.get("proposal")}
     return sorted(x.stem for x in (r / "changes/proposals").glob("C-*.json")
-                  if not (r / "inbox/approvals" / x.name).exists())
+                  if x.stem not in done and not (r / "inbox/approvals" / x.name).exists())
 
 
 DECISION_WORDS = dict(approve="принято", reject="отклонено", close="закрыто")
@@ -139,7 +149,18 @@ def propose(r, cfg, candidate):
 
 def decide(r, cfg, a):
     cid = a.item
-    need(cid in pending(r), "Нет открытой заявки " + cid)
+    seen = published(r, cid)
+    if seen is not None:
+        sid, event = seen
+        if a.cmd == "approve":
+            path = r / "inbox/approvals" / (cid + ".json")
+            if not path.exists():
+                save(path, {k: event[k] for k in ("owner", "reason", "at", "action", "proposal")})
+            print(sid)
+            return
+        need(a.cmd != "reject", "Заявка уже принята " + sid + ": отклонение невозможно")
+    else:
+        need(cid in pending(r), "Нет открытой заявки " + cid)
     obj = read(r / "changes/proposals" / (cid + ".json"))
     need(cid.endswith("-" + digest(obj)[:16]), "Заявка изменена")
     head, data, reg = load_repo(r, cfg)
