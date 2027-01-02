@@ -2,6 +2,7 @@
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import hashlib
 import json
 import os
 import shutil
@@ -155,7 +156,8 @@ with TemporaryDirectory() as work:
     props["price"] = 2900
     publish(data)
     new = e("export", "marketing", "--product", "PRD-01")[0]
-    assert new in mk("status")[0] and "card-ok" not in mk("status")[0]
+    # A delivered but unaccepted package: new terms are noticed, no card is stale yet.
+    assert new in mk("status")[0] and "перепроверить" not in mk("status")[0]
     assert new in mk("context")[1]
     context = (m / ".agents/kit-context.md").read_text()
     assert new in context and "3500" in context
@@ -248,4 +250,176 @@ with TemporaryDirectory() as work:
 
     broken_status("packet", "integrations/marketing/inbox", "P-*.json", "{ не JSON")
     broken_status("journal", "changes/journal", "S-*.json", "{}")
-print("OK: bike service, 12 joint-check findings")
+
+    # E1: an approval interrupted between the journal entry and its receipt.
+    e1 = base / "e1-enterprise"
+    run(base, kit / "ekit", "init", e1, "--id", "e1", "--name", "Учебная мастерская")
+
+    def e1run(*args, **kw):
+        return run(e1, "./ekit", *args, **kw)
+
+    def snapshot(root):
+        return {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    cid = e1run("propose", write("e1-candidate.json", model()))[0]
+    sid = e1run("approve", cid, *OWNER)[0]
+    receipt = e1 / "inbox/approvals" / (cid + ".json")
+    assert receipt.is_file()
+    receipt.unlink()  # the interruption: journal entry kept, receipt missing
+
+    # AC-1: a proposal recorded in the journal is not open; AC-4: status changes no file.
+    files = snapshot(e1)
+    assert cid not in e1run("status")[0]
+    assert snapshot(e1) == files, "status changed files"
+
+    # AC-3: reject refuses, names the journal ID, and changes nothing.
+    out = e1run("reject", cid, *OWNER, fail=True)[1]
+    assert sid in out
+    assert not receipt.is_file()
+    assert snapshot(e1) == files, "reject changed files"
+
+    # AC-2: repeated approve restores the missing receipt without a new revision.
+    assert [p.name for p in (e1 / "changes/journal").glob("S-*.json")] == [sid + ".json"]
+    assert e1run("approve", cid, *OWNER)[0] == sid
+    entry = json.loads((e1 / "changes/journal" / (sid + ".json")).read_text())
+    restored = json.loads(receipt.read_text())
+    assert all(restored[k] == entry[k] for k in ("owner", "reason", "at", "action", "proposal"))
+    assert [p.name for p in (e1 / "changes/journal").glob("S-*.json")] == [sid + ".json"]
+    assert sid in e1run("status")[0]
+
+    # E2: reconnecting after the marketing folder moved.
+    e2, m2 = base / "e2-enterprise", base / "e2-marketing"
+    run(base, kit / "ekit", "init", e2, "--id", "e2", "--name", "Учебная мастерская")
+    run(base, cli, "init", m2, "--authority", "enterprise", "--name", "Учебная мастерская")
+
+    def e2run(*args, **kw):
+        return run(e2, "./ekit", *args, **kw)
+
+    keep = ("changes", "inbox", "integrations/marketing/outbox",
+            "integrations/marketing/inbox", "integrations/marketing/receipts")
+
+    def snap():
+        return {str(p.relative_to(e2)): p.read_bytes()
+                for f in keep for p in (e2 / f).rglob("*") if p.is_file()}
+
+    e2run("connect", m2, "--mkit", cli)
+    cid2 = e2run("propose", write("e2-candidate.json", model()))[0]
+    e2run("approve", cid2, *OWNER)
+    pkg2 = e2run("export", "marketing", "--business")[0]
+    history = snap()
+
+    # AC-3: a copy left at the old path is refused, and both folders are named.
+    moved = base / "e2-marketing-moved"
+    shutil.copytree(m2, moved)
+    before = snap()
+    out = e2run("connect", moved, "--mkit", cli, fail=True)[1]
+    assert str(m2.resolve()) in out and str(moved.resolve()) in out
+    assert snap() == before
+
+    # AC-2: a different partner is refused before the first write.
+    other = base / "e2-stand-in"
+    run(base, cli, "init", other, "--authority", "enterprise", "--name", "Другой")
+    out = e2run("connect", other, "--mkit", cli, fail=True)[1]
+    assert "e2-marketing" in out and "e2-stand-in" in out
+    assert snap() == before
+
+    # AC-1: once nothing is left at the old path, the move updates both sides.
+    shutil.rmtree(m2)
+    e2run("connect", moved, "--mkit", cli)
+    left = json.loads((e2 / "integrations/marketing/connection.local.json").read_text())
+    right = json.loads((moved / "integrations/enterprise/connection.local.json").read_text())
+    assert Path(left["peer"]) == moved.resolve() and left["marketing_id"] == "e2-marketing"
+    assert Path(right["peer"]) == e2.resolve() and right["enterprise_id"] == "e2"
+
+    # AC-4: the history is intact and a repeated send does not duplicate.
+    assert snap() == history
+    assert e2run("export", "marketing", "--business")[0] == pkg2
+    assert len(list((e2 / "integrations/marketing/outbox").glob("P-*.json"))) == 1
+
+    # E3: updating an instance created by an earlier Kit version.
+    # CI does not fetch tags by default, so the block is skipped without them.
+    probe = subprocess.run(["git", "rev-parse", "--verify", "-q", "v0.5.2-rc.1^{commit}"],
+                           cwd=kit, capture_output=True, text=True)
+    if probe.returncode != 0:
+        print("E3: тег v0.5.2-rc.1 недоступен, проверку обновления пропускаем")
+    else:
+        import io
+        import tarfile
+
+        kit_version = (kit / "VERSION").read_text().strip()
+        rc1 = base / "rc1-kit"
+        rc1.mkdir()
+        blob = subprocess.run(["git", "archive", "--format=tar", "v0.5.2-rc.1"],
+                              cwd=kit, capture_output=True, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(blob)) as tar:
+            tar.extractall(rc1)
+
+        def e3run(root, *args, **kw):
+            return run(root, "./ekit", *args, **kw)
+
+        def e3snap(root):
+            return {str(p.relative_to(root)): p.read_bytes()
+                    for p in root.rglob("*") if p.is_file()}
+
+        # An instance from the old tag has no file list and keeps old policies.
+        e3 = base / "e3-enterprise"
+        run(base, rc1 / "ekit", "init", e3, "--id", "e3", "--name", "Учебная мастерская")
+        old_policy = (rc1 / "core/policies/owner.md").read_bytes()
+        assert (e3 / "policies/owner.md").read_bytes() == old_policy
+        assert old_policy != (kit / "core/policies/owner.md").read_bytes()
+        assert not (e3 / "ekit.files.json").exists()
+
+        # AC-6: without stored hashes an unknown difference is an owner edit.
+        own = e3 / "policies/owner.md"
+        own.write_bytes(old_policy + "\nправка владельца\n".encode())
+        files = e3snap(e3)
+        assert "Изменил владелец: policies/owner.md" in e3run(e3, "update", "--check")[0]
+        assert "policies/owner.md" in e3run(e3, "update", fail=True)[1]
+        assert e3snap(e3) == files, "update wrote files"
+        own.write_bytes(old_policy)
+
+        # AC-4, AC-5: the review names updates and writes nothing.
+        files = e3snap(e3)
+        out = e3run(e3, "update", "--check")[0]
+        assert "Обновится: policies/owner.md" in out and "Обновится: playbooks/session.md" in out
+        assert e3snap(e3) == files, "update --check wrote files"
+
+        # AC-1, AC-2: untouched files are updated, the version and hashes are stored.
+        before = e3snap(e3)
+        assert "Обновлено" in e3run(e3, "update")[0]
+        after = e3snap(e3)
+        touched = {k for k in set(before) | set(after) if before.get(k) != after.get(k)}
+        assert touched == {"policies/owner.md", "playbooks/session.md", "ekit.yaml",
+                           "ekit.files.json"}, touched
+        assert (e3 / "policies/owner.md").read_bytes() == (kit / "core/policies/owner.md").read_bytes()
+        assert (e3 / "playbooks/session.md").read_bytes() == (kit / "core/playbooks/session.md").read_bytes()
+        assert json.loads((e3 / "ekit.yaml").read_text())["kit_version"] == kit_version
+        store = json.loads((e3 / "ekit.files.json").read_text())
+        assert store["kit_version"] == kit_version
+        assert hashlib.sha256((e3 / "policies/owner.md").read_bytes()).hexdigest() in store["files"].values()
+
+        # AC-3: a repeated run reports no changes.
+        assert "Изменений нет" in e3run(e3, "update")[0]
+
+        # AC-4: a missing managed file is named as an addition and restored.
+        rules = e3 / ".trae/rules/enterprise.md"
+        rules.unlink()
+        assert "Добавится: .trae/rules/enterprise.md" in e3run(e3, "update", "--check")[0]
+        e3run(e3, "update")
+        assert rules.read_bytes() == (kit / "core/runtime/trae/enterprise.md").read_bytes()
+
+        # AC-2: with stored hashes an owner edit stops the command before any write.
+        own.write_bytes(own.read_bytes() + "\nправка владельца\n".encode())
+        files = e3snap(e3)
+        assert "policies/owner.md" in e3run(e3, "update", fail=True)[1]
+        assert e3snap(e3) == files, "update wrote files"
+
+        # AC-6: an interrupted update is completed by a repeated run.
+        e3b = base / "e3b-enterprise"
+        run(base, rc1 / "ekit", "init", e3b, "--id", "e3b", "--name", "Учебная мастерская")
+        (e3b / "policies/owner.md").write_bytes((kit / "core/policies/owner.md").read_bytes())
+        e3run(e3b, "update")
+        assert (e3b / "policies/owner.md").read_bytes() == (kit / "core/policies/owner.md").read_bytes()
+        assert (e3b / "playbooks/session.md").read_bytes() == (kit / "core/playbooks/session.md").read_bytes()
+        assert (e3b / "ekit.files.json").is_file()
+print("OK: bike service, 20 joint-check findings")

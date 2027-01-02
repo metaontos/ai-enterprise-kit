@@ -13,6 +13,12 @@ sys.path.insert(0, str(kit / "core/skills/edgy/scripts"))
 from repository import *
 
 
+RUNTIME_DIR = {"trae": ".trae", "generic": ".agents", "claude": ".claude",
+               "opencode": ".opencode"}
+WRAPPER = '#!/bin/sh\nexec "${EKIT_HOME:-$(dirname "$0")/../ai-enterprise-kit}/ekit" "$@"\n'
+STORE = "ekit.files.json"
+
+
 def init(a):
     slug(a.id)
     r = Path(a.path).resolve()
@@ -27,15 +33,16 @@ def init(a):
         shutil.copytree(kit / "core" / folder, r / folder)
     save(r / "ekit.yaml", dict(enterprise_id=a.id, name=a.name, kit_version=version,
                               runtime=a.runtime, state=a.state))
-    save(r / "ekit", '#!/bin/sh\nexec "${EKIT_HOME:-$(dirname "$0")/../ai-enterprise-kit}/ekit" "$@"\n')
+    save(r / "ekit", WRAPPER)
     (r / "ekit").chmod(0o755)
     sync(r, a.runtime)
+    save_store(r, a.runtime)
     subprocess.run(["git", "init", "-q", "-b", "main", str(r)], check=True)
     print(r)
 
 
-def trae_agent(name, source):
-    body = source.read_text(encoding="utf-8")
+def trae_agent(name, body):
+    body = body if isinstance(body, str) else body.decode("utf-8")
     if body.startswith("---\n"):
         body = body.split("---\n", 2)[2]
     description = {
@@ -53,26 +60,48 @@ def trae_agent(name, source):
 
 
 def installation(r, runtime):
-    dest = r / {"trae": ".trae", "generic": ".agents", "claude": ".claude",
-                "opencode": ".opencode"}[runtime]
-    role = kit / "core/agents/tutor.md"
-    files = [(role, r / "agents/tutor.md")]
+    dest = r / RUNTIME_DIR[runtime]
+    files = [(source, r / "agents" / source.name)
+             for source in sorted((kit / "core/agents").glob("*.md"))]
+    for folder in ("policies", "playbooks"):
+        source = kit / "core" / folder
+        files.extend((p, r / folder / p.relative_to(source))
+                     for p in sorted(source.rglob("*")) if p.is_file()
+                     and p.name != ".DS_Store" and "__pycache__" not in p.parts)
     if runtime == "trae":
         files.append((kit / "core/runtime/trae/enterprise.md", dest / "rules/enterprise.md"))
         for name in ("architect", "analyst", "tutor"):
-            source = kit / f"core/agents/{name}.md"
-            if name != "tutor":
-                files.append((source, r / f"agents/{name}.md"))
-            files.append((source, dest / f"agents/{name}.md"))
+            files.append((kit / f"core/agents/{name}.md", dest / f"agents/{name}.md"))
     else:
-        files.append((role, dest / "agents/tutor.md"))
+        files.append((kit / "core/agents/tutor.md", dest / "agents/tutor.md"))
     for name in ("edgy", "enterprise-tutor"):
         source = kit / "core/skills" / name
         need((source / "SKILL.md").is_file(), f"Нет навыка {name}")
         files.extend((p, dest / "skills" / name / p.relative_to(source))
                      for p in source.rglob("*") if p.is_file()
                      and p.name != ".DS_Store" and "__pycache__" not in p.parts)
+    files.append((None, r / "ekit"))
     return dest, files
+
+
+def content_for(p, target, dest, runtime):
+    if p is None:
+        return WRAPPER.encode()
+    if runtime == "trae" and target.parent == dest / "agents":
+        return trae_agent(p.stem, p.read_bytes())
+    return p.read_bytes()
+
+
+def put_bytes(target, data, mode=None):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name("." + uuid.uuid4().hex)
+    try:
+        tmp.write_bytes(data)
+        if mode is not None:
+            tmp.chmod(mode)
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def sync(r, runtime, check=False):
@@ -81,7 +110,7 @@ def sync(r, runtime, check=False):
     for p, target in files:
         local_path(r, target)
         adapter = runtime == "trae" and target.parent == dest / "agents"
-        content = trae_agent(p.stem, p) if adapter else p.read_bytes()
+        content = content_for(p, target, dest, runtime)
         if check:
             need(target.is_file(), f"Не установлен: {target}")
         if target.is_file() and target.read_bytes() == content:
@@ -103,6 +132,8 @@ def sync(r, runtime, check=False):
     for p, target, content, legacy in pending:
         if content is not None:
             save(target, content.decode(), replace=legacy)
+        elif p is None:
+            put_bytes(target, WRAPPER.encode(), 0o755)
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, target)
@@ -114,6 +145,89 @@ def local_path(r, target):
         need(not (r / path).is_symlink() and
              (not (r / path).exists() or (r / path).is_dir()), f"Неверный каталог: {path}")
     need(not target.is_symlink(), f"Ссылка вместо файла: {target}")
+
+
+def store_rows(r, runtime):
+    dest, files = installation(r, runtime)
+    return {str(target.relative_to(r)): hashlib.sha256(target.read_bytes()).hexdigest()
+            for p, target in files if target.is_file()}
+
+
+def save_store(r, runtime):
+    save(r / STORE, dict(schema="ekit-files/1", kit_version=version,
+                         files=store_rows(r, runtime)), replace=True)
+
+
+def history_base(r, cfg, runtime, dest, files):
+    """Base hashes for an instance created before the file list existed."""
+    installed = cfg.get("kit_version")
+    need(installed, "В ekit.yaml нет версии Kit. Создайте инстанс заново.")
+    tag = "v" + str(installed)
+    probe = subprocess.run(["git", "rev-parse", "--verify", "-q", tag + "^{commit}"],
+                           cwd=kit, capture_output=True)
+    need(probe.returncode == 0,
+         f"Нет истории Kit для версии {installed}. Нужен полный клон с тегами.")
+    base = {}
+    for p, target in files:
+        rel = str(target.relative_to(r))
+        if p is None:
+            base[rel] = hashlib.sha256(WRAPPER.encode()).hexdigest()
+            continue
+        res = subprocess.run(["git", "show", f"{tag}:{p.relative_to(kit)}"],
+                             cwd=kit, capture_output=True)
+        if res.returncode != 0:
+            continue
+        data = (trae_agent(p.stem, res.stdout)
+                if runtime == "trae" and target.parent == dest / "agents" else res.stdout)
+        base[rel] = hashlib.sha256(data).hexdigest()
+    return base
+
+
+def update(r, check=False):
+    cfg = read(r / "ekit.yaml")
+    runtime = cfg.get("runtime", "trae")
+    need(runtime in RUNTIME_DIR, f"Неизвестная среда: {runtime}")
+    dest, files = installation(r, runtime)
+    store = read(r / STORE) if (r / STORE).is_file() else None
+    base = store["files"] if store else history_base(r, cfg, runtime, dest, files)
+    add, change, keep = [], [], []
+    for p, target in files:
+        local_path(r, target)
+        rel = str(target.relative_to(r))
+        current = content_for(p, target, dest, runtime)
+        local = target.read_bytes() if target.is_file() else None
+        if local is None:
+            add.append((rel, p, target, current))
+        elif local == current:
+            continue
+        elif hashlib.sha256(local).hexdigest() == base.get(rel):
+            change.append((rel, p, target, current))
+        else:
+            keep.append(rel)
+    if check:
+        for rel, _, _, _ in add:
+            print("Добавится: " + rel)
+        for rel, _, _, _ in change:
+            print("Обновится: " + rel)
+        for rel in keep:
+            print("Изменил владелец: " + rel)
+        if not add and not change and not keep:
+            print("Изменений нет: Kit " + version)
+        return
+    need(not keep, "Локальные правки: " + ", ".join(keep)
+         + ". Сохраните или откатите их и повторите update.")
+    for rel, p, target, current in add + change:
+        if p is not None and runtime == "trae" and target.parent == dest / "agents":
+            save(target, current.decode(), replace=True)
+        else:
+            put_bytes(target, current, 0o755 if p is None else None)
+    if add or change or cfg.get("kit_version") != version:
+        cfg["kit_version"] = version
+        save(r / "ekit.yaml", cfg, replace=True)
+        save_store(r, runtime)
+        print(f"Обновлено: Kit {version}. Добавлено: {len(add)}, обновлено: {len(change)}.")
+    else:
+        print("Изменений нет: Kit " + version)
 
 
 def tutor(r, mode):
@@ -143,6 +257,8 @@ i.add_argument("--name", required=True)
 i.add_argument("--runtime", choices=runtimes, default="trae")
 i.add_argument("--state", choices=["current", "target"], default="current")
 cmd.add_parser("sync").add_argument("runtime", choices=runtimes)
+cmd.add_parser("update").add_argument("--check", action="store_true",
+                                      help="Показать план обновления без записи")
 modes = ("off", "on-demand", "embedded", "guided")
 t = cmd.add_parser("tutor").add_mutually_exclusive_group()
 t.add_argument("--mode", choices=modes)
@@ -194,6 +310,8 @@ def run(a):
         return tutor(r, a.mode)
     if a.cmd == "sync":
         return sync(r, a.runtime)
+    if a.cmd == "update":
+        return update(r, a.check)
     if a.cmd in ("connect", "export", "import", "evidence", "close"):
         from bridge import enterprise_action
         return enterprise_action(kit, r, cfg, a)
